@@ -693,7 +693,7 @@ def base_main(bridge_class, configure_run, configure_controls=None):
 
 """Codex app-server protocol adapter.
 
-Wire contracts are checked against codex-cli 0.152.0's generated JSON schemas.
+Wire contracts follow `codex app-server generate-json-schema` from the installed CLI.
 The app-server uses newline JSON-RPC messages without a jsonrpc member.
 """
 

@@ -10,7 +10,7 @@ The bridge advertises no client filesystem or terminal capabilities. It reads wh
 
 - `initialize` returns `protocolVersion`, `authMethods`, and `agentCapabilities`. Negotiate ACP v1. Authenticate with an advertised noninteractive method: `xai.api_key` when `XAI_API_KEY` or `GROK_CODE_XAI_API_KEY` is set and advertised, else `cached_token`. Interactive methods such as `grok.com` need an explicit `--auth-method`.
 - Continue a session with `session/resume` when `agentCapabilities.sessionCapabilities.resume` is present. Otherwise use `session/load` when `loadSession` is true. Resume restores context without replaying history; load may replay `session/update` frames that must not enter this turn's answer.
-- `session/new`, `session/load`, and `session/resume` may include `configOptions` and/or a legacy `models` object. When `configOptions` is present, apply `--model` and `--reasoning-effort` with `session/set_config_option` and a **string** `value` (`"high"`, not `{"value":"high"}`). Grok's local agent-mode example of a nested object is invalid against the live CLI and the ACP spec. Fall back to `session/set_model` only when `configOptions` is absent.
+- `session/new`, `session/load`, and `session/resume` may include `configOptions` and/or a legacy `models` object. When `configOptions` is present, apply `--model` and `--reasoning-effort` with `session/set_config_option`. `value` is an advertised select id as a plain string (`"high"`, not `{"value":"high"}`). The bundled agent-mode page still shows a nested object; the ACP spec and a live handshake reject that object with `-32602`. Use the option's `value`, not its display name. Fall back to `session/set_model` only when `configOptions` is absent.
 - `configOptions` currently used by Grok: `model` (category `model`) and `reasoning_effort` (category `thought_level`). Treat the list as open: use advertised ids, and fail if a requested override has no matching option.
 - Unknown `sessionUpdate` kinds (`config_option_update`, `usage_update`, `available_commands_update`, and later additions) are recorded as `session_event` and are not fatal. Tool, plan, and interaction frames keep their dedicated handlers.
 - Successful JSON-RPC replies whose `id` is not an integer waiter ID are internal receipts. Log them and keep waiting for `session/prompt`. Integer unknown or duplicate IDs still fail.
@@ -95,6 +95,8 @@ The complete Grok implementation lives in `scripts/grok_acp.py`. Keep this skill
 - [xAI headless and ACP documentation](https://docs.x.ai/build/cli/headless-scripting)
 - [CLI reference](https://docs.x.ai/build/cli/reference)
 - [Sessions](https://docs.x.ai/build/features/sessions)
+- [Permissions](https://docs.x.ai/build/features/permissions)
+- [Sandbox profiles](https://docs.x.ai/build/features/sandbox)
 - [Enterprise permissions and API-key auth](https://docs.x.ai/build/enterprise)
 - [ACP initialization and capabilities](https://agentclientprotocol.com/protocol/v1/initialization)
 - [ACP session setup, load, and resume](https://agentclientprotocol.com/protocol/v1/session-setup)

@@ -36,7 +36,7 @@ The default read-only sandbox remains enforced by Codex. For authorized write wo
 
 An empty profile grants nothing. The runner validates that returned permission entries do not expand the request. A session-wide grant requires corresponding authority; no grant is inferred from the request itself.
 
-`mcpServer/elicitation/request` is an MCP server's form or URL interaction. Read its message and schema. Respond with `action` (`accept`, `decline`, or `cancel`) and accepted form `content` when applicable. A URL flow may require actual work in the browser; acknowledging the RPC is not evidence that external authentication or consent completed. The bridge does not implement arbitrary client-executed dynamic tools. Unsupported reverse requests fail explicitly and preserve evidence.
+`mcpServer/elicitation/request` is an MCP server's form or URL interaction. Read its message and schema. Respond with `action` (`accept`, `decline`, or `cancel`) and accepted form `content` when applicable. A URL flow may require actual work in the browser; acknowledging the RPC is not evidence that external authentication or consent completed. `item/tool/call` asks the client to execute a dynamic tool. This bridge does not execute it. Unsupported reverse requests fail explicitly and preserve evidence.
 
 ## Steering and completion
 
@@ -54,16 +54,7 @@ The run directory contains atomic `status.json`, cursor-indexed `events.jsonl`, 
 
 The complete Codex implementation lives in `scripts/codex_app_server.py`. Keep this skill self-contained: it must not import from the repository root or from the Grok skill. Run the tests from `codex-cli/tests` after changes.
 
-The development contract was generated from installed Codex CLI `0.152.0`. Native app-server fields are version-dependent. Generate schemas with the installed CLI when adapting the bridge, rather than assuming current web examples match the binary.
+Native app-server fields are version-dependent. Generate schemas with the installed CLI when adapting the bridge (`codex app-server generate-json-schema`), rather than assuming current web examples match the binary.
 
-Validation on 2026-09-05:
-
-- 49 standard-library tests passed: 8 shared supervisor tests, 22 Grok ACP tests, and 19 Codex app-server tests. These use synthetic peers and credentials, not model calls.
-- Live Codex exposed a fixture-read command, a blocking Plan question, and a nonblocking Default question. Replies used actual question IDs and produced the selected fixture labels.
-- Installed Codex `0.152.0` was rejected by the configured `gpt-6-astra` model with an upgrade-required error. Version `0.153.4` successfully used that same configured model; the local CLI was upgraded without changing the default model or global feature settings.
-- An exact-session continuation returned only `CODEX_RESUME: Alpha`. Final receipt was successful and the owned process group was confirmed absent. macOS can briefly return EPERM during group teardown; the supervisor retries within two seconds and preserves the observed warning.
-- Command/file approvals, additional permissions, MCP forms, steering, and cancellation are covered by synthetic-peer tests. They were not all separately exercised against a live Codex model.
-
-- [Official app-server documentation](https://developers.openai.com/codex/app-server/)
-- [Official noninteractive mode documentation](https://developers.openai.com/codex/noninteractive/)
-- [Codex 0.152.0 question implementation](https://github.com/openai/codex/blob/rust-v0.152.0/codex-rs/core/src/tools/handlers/request_user_input.rs)
+- [App server](https://learn.chatgpt.com/docs/app-server)
+- [Non-interactive mode](https://learn.chatgpt.com/docs/non-interactive-mode)
