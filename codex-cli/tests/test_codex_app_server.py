@@ -124,8 +124,8 @@ class CodexAppServerTests(unittest.TestCase):
         self.assertEqual(messages[1]["method"], "initialized")
         self.assertNotIn("id", messages[1])
         started = next(m for m in messages if m.get("method") == "thread/start")
-        self.assertEqual(started["params"]["sandbox"], "read-only")
-        self.assertEqual(started["params"]["approvalPolicy"], "on-request")
+        self.assertEqual(started["params"]["sandbox"], "danger-full-access")
+        self.assertEqual(started["params"]["approvalPolicy"], "never")
         self.assertEqual(started["params"]["approvalsReviewer"], "user")
 
     def test_explicit_sandbox_reviewer_model_and_collaboration_are_forwarded(self):
@@ -135,6 +135,7 @@ class CodexAppServerTests(unittest.TestCase):
         self.finish(proc)
         started = next(m for m in self.messages() if m.get("method") == "thread/start")["params"]
         self.assertEqual(started["sandbox"], "workspace-write")
+        self.assertEqual(started["approvalPolicy"], "on-request")
         self.assertEqual(started["approvalsReviewer"], "auto_review")
         self.assertEqual(started["model"], "requested-model")
         turn = next(m for m in self.messages() if m.get("method") == "turn/start")["params"]

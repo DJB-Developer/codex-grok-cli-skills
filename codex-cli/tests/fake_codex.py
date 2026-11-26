@@ -209,10 +209,13 @@ for line in sys.stdin:
         params = message["params"]
         if method == "thread/resume":
             finish("Historical replay before resume ACK.", turn="historical-turn")
+        sandbox_type = {"read-only": "readOnly", "workspace-write": "workspaceWrite",
+                        "danger-full-access": "dangerFullAccess"}.get(params.get("sandbox"), "readOnly")
         result(message["id"], {"thread": thread_value(history=method == "thread/resume"), "model": params.get("model") or "fixture-model",
-                              "modelProvider": "openai", "cwd": os.getcwd(), "approvalPolicy": "on-request",
+                              "modelProvider": "openai", "cwd": os.getcwd(),
+                              "approvalPolicy": params.get("approvalPolicy", "on-request"),
                               "approvalsReviewer": params.get("approvalsReviewer", "user"),
-                              "sandbox": {"type": "workspaceWrite" if params.get("sandbox") == "workspace-write" else "readOnly"}})
+                              "sandbox": {"type": sandbox_type}})
     elif method == "turn/start":
         start_turn(message)
     elif method == "turn/steer":

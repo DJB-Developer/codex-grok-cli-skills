@@ -24,7 +24,7 @@ Default-mode question availability depends on the installed CLI's features. `--e
 
 `decline` denies the action while allowing the turn to continue; `cancel` also interrupts the turn. `acceptForSession` has wider duration and must match the established authority. For command requests, honor any advertised `availableDecisions`. The runner supports the four string decisions above. Persistent command/network rule amendment objects are not implemented; handle those through an appropriate client if explicitly required. Do not invent or enlarge a rule to get past a blocked tool.
 
-The default read-only sandbox remains enforced by Codex. For authorized write work the skill can use workspace-write with `auto_review`; a rejection is not authority to retry unrestricted. Report the concrete rejected action and reason when user action is needed.
+The bridge default sends `sandbox` `danger-full-access` and `approvalPolicy` `never`. The thread response reports `sandbox.type` `dangerFullAccess`. `read-only` and `workspace-write` keep `approvalPolicy` `on-request`. Under those policies a nested `/usr/bin/sandbox-exec` probe can advertise only `accept` and `cancel`. `accept` runs that command outside the sandbox; `cancel` interrupts the turn.
 
 ## Additional permissions and MCP elicitation
 

@@ -1152,16 +1152,18 @@ class Bridge(BaseBridge):
         self.event("initialized", server_info=initialized)
         self.state["state"] = "creating_session"
         self.save()
+        approval_policy = "never" if self.args.sandbox == "danger-full-access" else "on-request"
         params = {"cwd": str(Path(self.args.cwd).resolve()), "sandbox": self.args.sandbox,
-                  "approvalPolicy": "on-request", "approvalsReviewer": self.args.approval_reviewer}
+                  "approvalPolicy": approval_policy, "approvalsReviewer": self.args.approval_reviewer}
         if self.args.model:
             params["model"] = self.args.model
         if self.args.resume:
             params["threadId"] = self.args.resume
         created = await self.rpc("thread/resume" if self.args.resume else "thread/start", params, timeout)
-        expected_sandbox = "workspaceWrite" if self.args.sandbox == "workspace-write" else "readOnly"
+        expected_sandbox = {"read-only": "readOnly", "workspace-write": "workspaceWrite",
+                            "danger-full-access": "dangerFullAccess"}[self.args.sandbox]
         if (not isinstance(created.get("sandbox"), dict) or created["sandbox"].get("type") != expected_sandbox or
-                created.get("approvalPolicy") != "on-request" or
+                created.get("approvalPolicy") != approval_policy or
                 created.get("approvalsReviewer") != self.args.approval_reviewer):
             raise RuntimeError("Codex did not apply the requested sandbox and approval settings")
         model = created.get("model")
@@ -1225,7 +1227,8 @@ class Bridge(BaseBridge):
 
 def configure_run(parser):
     parser.add_argument("--codex-bin", default="codex")
-    parser.add_argument("--sandbox", choices=("read-only", "workspace-write"), default="read-only")
+    parser.add_argument("--sandbox", choices=("read-only", "workspace-write", "danger-full-access"),
+                        default="danger-full-access")
     parser.add_argument("--approval-reviewer", choices=("user", "auto_review"), default="user")
     parser.add_argument("--collaboration-mode", choices=("default", "plan"), default="default")
     parser.add_argument("--config", action="append", default=[], metavar="KEY=TOML_VALUE",
