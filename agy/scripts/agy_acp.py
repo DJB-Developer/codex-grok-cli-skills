@@ -41,6 +41,7 @@ class Bridge:
         self.session = None
         self.counter = 0
         self.pending = {}
+        self.permission_denials = 0
         self.deadline = time.monotonic() + args.timeout_seconds
         self.cancel_until = None
         self.stop_reason = None
@@ -53,6 +54,7 @@ class Bridge:
         dump(self.root / "status.json", {
             "state": self.phase, "sessionId": self.session,
             "pending": list(self.pending.values()), "lastUpdate": self.last_update,
+            "permissionDenials": self.permission_denials,
             "error": error,
         })
 
@@ -139,6 +141,17 @@ class Bridge:
             options = params["options"]
             if not options or len({o["optionId"] for o in options}) != len(options):
                 raise ValueError("invalid permission options")
+            if not self.args.manual_approval:
+                # Auto mode already approved what it can; remaining prompts
+                # must not be elevated by an unattended client.
+                reject = next((o for o in options if o["kind"] == "reject_once"), None)
+                outcome = ({"outcome": "selected", "optionId": reject["optionId"]}
+                           if reject else {"outcome": "cancelled"})
+                self.send(id=frame["id"], result={"outcome": outcome})
+                self.permission_denials += 1
+                self.status()
+                print("permission denied: approval required outside Auto mode", flush=True)
+                return None
             self.pending[key] = {"requestId": key, "rpcId": frame["id"],
                                  "toolCall": params.get("toolCall"), "options": options}
             self.status()
@@ -211,24 +224,30 @@ class Bridge:
             raise ValueError("invalid session ID")
         if setup.get("sessionId", self.session) != self.session:
             raise RuntimeError("session setup returned a different ID")
-        # Use ACP mode options only when Default is advertised. Do not inherit Auto.
+        target = "default" if self.args.manual_approval else "auto"
         modes = setup.get("modes") or {}
         configs = setup.get("configOptions") or []
-        config_modes = next((o for o in configs if o.get("id") == "mode"), {})
-        mode_values = [v for v in (modes.get("currentModeId"), config_modes.get("currentValue"))
+        config_mode = next((o for o in configs if o.get("category") == "mode"), None)
+        if config_mode is None:
+            config_mode = next((o for o in configs if o.get("id") == "mode"), {})
+        mode_values = [v for v in (modes.get("currentModeId"), config_mode.get("currentValue"))
                        if v is not None]
-        if mode_values and all(v == "default" for v in mode_values):
+        # Prefer standard ACP config options when present; support legacy modes.
+        if mode_values and all(v == target for v in mode_values):
             pass
-        elif any(m.get("id") == "default" for m in modes.get("availableModes", [])):
-            self.call("session/set_mode", {"sessionId": self.session, "modeId": "default"})
-        elif any(o.get("value") == "default" for o in config_modes.get("options", [])):
-            changed = self.call("session/set_config_option", {"sessionId": self.session,
-                                                             "configId": "mode", "value": "default"})
-            if not any(o.get("id") == "mode" and o.get("currentValue") == "default"
+        elif any(v.get("value") == target for option in config_mode.get("options", [])
+                 for v in option.get("options", [option])):
+            changed = self.call("session/set_config_option", {
+                "sessionId": self.session, "configId": config_mode["id"], "value": target,
+            })
+            if not any(o.get("id") == config_mode["id"] and o.get("currentValue") == target
                        for o in changed.get("configOptions", [])):
-                raise RuntimeError("Default mode was not confirmed; no prompt sent")
+                raise RuntimeError(f"{target} mode was not confirmed; no prompt sent")
+        elif any(m.get("id") == target for m in modes.get("availableModes", [])):
+            self.call("session/set_mode", {"sessionId": self.session, "modeId": target})
         else:
-            raise RuntimeError("the server did not expose Default mode; no prompt sent")
+            hint = "; use --manual-approval for a supervised run" if target == "auto" else ""
+            raise RuntimeError(f"the server did not expose {target} mode; no prompt sent{hint}")
         self.controls()
         self.phase = "prompting"
         self.status()
@@ -273,6 +292,8 @@ def main():
             cmd.add_argument("--cwd", required=True)
             cmd.add_argument("--prompt-file", required=True, type=Path)
             cmd.add_argument("--resume")
+            cmd.add_argument("--manual-approval", action="store_true",
+                             help="use Default mode and wait for explicit one-time responses")
             cmd.add_argument("--timeout-seconds", type=int, default=900)
             cmd.add_argument("--agy-bin", default="agy", help="official agy binary path")
         if name == "respond":
@@ -331,6 +352,7 @@ def main():
         "state": state, "sessionId": bridge.session if bridge else None,
         "stopReason": bridge.stop_reason if bridge else None,
         "text": "".join(bridge.parts) if bridge else "", "error": error,
+        "permissionDenials": bridge.permission_denials if bridge else 0,
     })
     if bridge:
         bridge.phase = state
