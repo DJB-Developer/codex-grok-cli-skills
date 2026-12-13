@@ -11,10 +11,12 @@ import unittest
 BRIDGE = Path(__file__).resolve().parents[1] / "scripts" / "agy_acp.py"
 FAKE = r'''
 import json, os, sys
-assert sys.argv[1:] == ["acp", "--sandbox"]
 scenario = os.environ["AGY_FIXTURE"]
 active = None
-manual = scenario in ("permission", "cancel")
+manual = scenario in ("permission", "cancel", "manual-no-mode", "manual-config",
+                      "manual-config-unconfirmed")
+assert sys.argv[1:] == (["acp", "--sandbox"] if manual else
+                        ["acp", "--sandbox", "--dangerously-skip-permissions"])
 def send(**frame):
     print(json.dumps({"jsonrpc": "2.0", **frame}), flush=True)
 def reply(frame, **result):
@@ -36,13 +38,13 @@ for line in sys.stdin:
             continue
         sid = f["params"].get("sessionId", "new-id")
         update(sid, "agent_message_chunk", "old history ")
-        active = "auto" if manual else "default"
-        if scenario == "no-auto":
-            reply(f, sessionId=sid, modes={"currentModeId": active})
-        elif scenario in ("config", "config-unconfirmed"):
+        active = "auto"
+        if scenario in ("no-mode", "manual-no-mode"):
+            reply(f, sessionId=sid)
+        elif scenario in ("manual-config", "manual-config-unconfirmed"):
             reply(f, sessionId=sid, configOptions=[{
                 "id": "execution", "category": "mode", "currentValue": active,
-                "options": [{"group": "modes", "options": [{"value": "auto"}]}],
+                "options": [{"group": "modes", "options": [{"value": "default"}]}],
             }])
         else:
             reply(f, sessionId=sid, modes={"currentModeId": active, "availableModes": [
@@ -50,15 +52,15 @@ for line in sys.stdin:
             ]})
     elif method == "session/set_mode":
         active = f["params"]["modeId"]
-        assert active == ("default" if manual else "auto")
+        assert manual and active == "default"
         reply(f)
     elif method == "session/set_config_option":
-        assert f["params"] == {"sessionId": sid, "configId": "execution", "value": "auto"}
-        if scenario != "config-unconfirmed":
-            active = "auto"
+        assert f["params"] == {"sessionId": sid, "configId": "execution", "value": "default"}
+        if scenario != "manual-config-unconfirmed":
+            active = "default"
         reply(f, configOptions=[{"id": "execution", "currentValue": active}])
     elif method == "session/prompt":
-        assert scenario not in ("no-auto", "config-unconfirmed")
+        assert scenario not in ("manual-no-mode", "manual-config-unconfirmed")
         assert active == ("default" if manual else "auto")
         if scenario == "eof":
             sys.exit(0)
@@ -66,12 +68,12 @@ for line in sys.stdin:
             send(id="form", method="session/elicitation", params={"sessionId": sid})
             assert json.loads(sys.stdin.readline())["error"]["code"] == -32601
             continue
-        if scenario in ("permission", "cancel", "auto-reject", "auto-no-reject"):
+        if scenario in ("permission", "cancel", "unattended-reject", "unattended-no-reject"):
             send(id="permission", method="session/request_permission", params={
                 "sessionId": sid, "toolCall": {"title": "synthetic"}, "options": [
                     {"optionId": "once", "kind": "allow_once"},
                     *([{"optionId": "never", "kind": "reject_once"}]
-                      if scenario != "auto-no-reject" else []),
+                      if scenario != "unattended-no-reject" else []),
                     {"optionId": "persist", "kind": "allow_always"},
                 ]})
             response = json.loads(sys.stdin.readline())
@@ -82,8 +84,8 @@ for line in sys.stdin:
                 reply(f, stopReason="cancelled")
                 continue
             assert response["id"] == "permission"
-            expected = ({"outcome": "cancelled"} if scenario == "auto-no-reject" else
-                        {"outcome": "selected", "optionId": "never" if scenario == "auto-reject" else "once"})
+            expected = ({"outcome": "cancelled"} if scenario == "unattended-no-reject" else
+                        {"outcome": "selected", "optionId": "never" if scenario == "unattended-reject" else "once"})
             assert response["result"]["outcome"] == expected
         update("different-session", "agent_message_chunk", "wrong session ")
         update(sid, "agent_thought_chunk", "private thought ")
@@ -139,7 +141,7 @@ class BridgeTests(unittest.TestCase):
             time.sleep(0.02)
         self.fail("no pending request")
 
-    def test_new_session_uses_sandbox_auto_and_only_current_answer(self):
+    def test_new_session_skips_permissions_with_sandbox_and_returns_current_answer(self):
         result = self.finish(self.start(), 0)
         self.assertEqual(result["text"], "Fixture answer")
         self.assertEqual(result["stopReason"], "end_turn")
@@ -153,21 +155,25 @@ class BridgeTests(unittest.TestCase):
     def test_unadvertised_resume_fails(self):
         self.assertIn("not advertised", self.finish(self.start("no-resume", "--resume", "id"), 1)["error"])
 
-    def test_auto_mode_required(self):
-        self.assertIn("no prompt sent", self.finish(self.start("no-auto"), 1)["error"])
+    def test_unattended_does_not_require_session_modes(self):
+        self.finish(self.start("no-mode"), 0)
 
-    def test_auto_mode_through_config_options(self):
-        self.finish(self.start("config"), 0)
-
-    def test_unconfirmed_auto_mode_does_not_prompt(self):
-        error = self.finish(self.start("config-unconfirmed"), 1)["error"]
+    def test_manual_mode_required(self):
+        error = self.finish(self.start("manual-no-mode", "--manual-approval"), 1)["error"]
         self.assertIn("no prompt sent", error)
 
-    def test_auto_denies_remaining_request_without_waiting(self):
-        self.assertEqual(self.finish(self.start("auto-reject"), 0)["permissionDenials"], 1)
+    def test_manual_mode_through_config_options(self):
+        self.finish(self.start("manual-config", "--manual-approval"), 0)
 
-    def test_auto_cancels_permission_without_one_time_reject(self):
-        self.assertEqual(self.finish(self.start("auto-no-reject"), 0)["permissionDenials"], 1)
+    def test_unconfirmed_manual_mode_does_not_prompt(self):
+        r = self.finish(self.start("manual-config-unconfirmed", "--manual-approval"), 1)
+        self.assertIn("no prompt sent", r["error"])
+
+    def test_unattended_denies_unexpected_request_without_waiting(self):
+        self.assertEqual(self.finish(self.start("unattended-reject"), 0)["permissionDenials"], 1)
+
+    def test_unattended_cancels_permission_without_one_time_reject(self):
+        self.assertEqual(self.finish(self.start("unattended-no-reject"), 0)["permissionDenials"], 1)
 
     def test_does_not_log_auth_error_body(self):
         r = self.finish(self.start("auth"), 1)

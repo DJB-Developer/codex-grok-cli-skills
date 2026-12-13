@@ -80,4 +80,4 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s agy/tests -v
 
 协议能力以已安装 CLI 的 `--help` 和 ACP `initialize` / session 载荷为准，不要把 Grok 版本号写进 skill。交互响应格式见各技能的引用文档。假协议测试、真实 CLI 验证和任务本身的验收是不同证据。
 
-Antigravity 技能需要已安装并已获授权登录的官方 CLI（`agy acp --help`）。默认在终端沙箱内使用 Auto 模式，常规操作无需逐次批准，仍需审批的操作会被拒绝而非卡住；可显式切换到人工审批，不会代为登录；详见 [agy 技能](agy/SKILL.md)。
+Antigravity 技能需要已安装并已获授权登录的官方 CLI（`agy acp --help`）。默认使用 `agy acp --sandbox --dangerously-skip-permissions`，保留终端沙箱并跳过工具审批。仅在可信的独立工作区使用；需要逐次确认时传 `--manual-approval`。不会代为登录；详见 [agy 技能](agy/SKILL.md)。
