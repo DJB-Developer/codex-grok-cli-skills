@@ -34,9 +34,11 @@ if scenario == "truncated":
 if scenario == "no-result":
     sys.exit(0)
 send(type="result", subtype="error_max_turns" if scenario == "turn-limit" else "success",
-     is_error=scenario=="turn-limit", result="" if scenario=="empty" else "Fixture done",
+     is_error=scenario=="turn-limit", num_turns=0 if scenario=="blocked" else 1, result="" if scenario=="empty" else "Fixture done",
      permission_denials=[{"tool_name":"Edit"}],
      session_id="b48dbee6-ad07-4cb9-919e-97a2b6ecb6ab" if scenario=="mismatch" else sid)
+if scenario in ("trailing-notification", "second-result"):
+    send(type="system", subtype="task_notification", status="completed")
 if scenario == "second-result":
     send(type="result", subtype="success")
 if scenario == "nonzero":
@@ -100,6 +102,15 @@ class HeadlessTests(unittest.TestCase):
 
     def test_mismatched_session(self):
         self.check_failure("mismatch", "different session", resume=SID)
+
+    def test_blocked_hook_is_not_a_success(self):
+        self.check_failure("blocked", "no model turn")
+        self.assertEqual(self.receipt()["numTurns"], 0)
+        self.assertEqual(self.receipt()["text"], "")
+
+    def test_trailing_notification_does_not_replace_result(self):
+        self.assertEqual(self.execute("trailing-notification").returncode, 0)
+        self.assertEqual(self.receipt()["text"], "Fixture done")
 
     def test_empty_result(self):
         self.check_failure("empty", "no final text")

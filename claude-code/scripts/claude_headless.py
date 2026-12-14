@@ -41,9 +41,11 @@ def collect(child, deadline, expected, receipt):
             event = json.loads(line)
             if not isinstance(event, dict):
                 raise ValueError("expected a JSONL object")
-            if completed:
-                raise ValueError("unexpected event after result")
             kind = event.get("type")
+            if completed:
+                if kind == "system" and event.get("subtype") == "task_notification":
+                    continue
+                raise ValueError("unexpected event after result")
             if kind == "system" and event.get("subtype") == "init":
                 actual = session_id(event.get("session_id"))
                 if expected and actual != expected:
@@ -61,9 +63,13 @@ def collect(child, deadline, expected, receipt):
             receipt["sessionId"] = actual
             receipt["subtype"] = event.get("subtype")
             receipt["deniedCount"] = len(event.get("permission_denials") or [])
+            turns = event.get("num_turns")
+            receipt["numTurns"] = turns
             text = event.get("result")
             if receipt["subtype"] != "success" or event.get("is_error") is not False:
                 raise ValueError("Claude Code did not report success")
+            if type(turns) is not int or turns < 1:
+                raise ValueError("Claude Code reported no model turn; inspect local hooks and stderr")
             if not isinstance(text, str) or not text.strip():
                 raise ValueError("Claude Code returned no final text")
             completed = True
