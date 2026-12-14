@@ -1,12 +1,13 @@
-# Codex / Grok / Antigravity CLI 技能
+# Codex / Grok / Antigravity / Claude Code CLI 技能
 
-三个技能通过原生协议监督外部 CLI，显示实际工具进度，并处理各自支持的交互、审批、取消和会话续接：
+四个技能通过原生协议监督外部 CLI，显示实际工具进度，并处理各自支持的交互、审批、取消和会话续接：
 
 | 仓库目录 | 技能名 | 默认协议 | 兼容入口 |
 | --- | --- | --- | --- |
 | `grok/` | `grok` | Grok ACP | Grok 直接 headless 调用 |
 | `codex-cli/` | `codex-cli` | Codex app-server stdio | `codex exec --json` |
 | `agy/` | `agy` | Antigravity `agy acp` stdio | 暂无 |
+| `claude-code/` | `claude-code` | Claude Code print-mode JSONL | 暂无 |
 
 在 Codex App 中，监督助手把桥接器支持的请求转交到当前对话，再回传明确的答复。运行器不会自行创建 App 任务卡或打开 CLI 原生窗口。具体任务仍需持续监督；普通命令内部的 stdin 提示不属于这些协议的交互通道。
 
@@ -14,9 +15,9 @@
 
 ## 用 skills CLI 安装
 
-这是三个独立的 Agent Skills，通过 GitHub 上的 [skills CLI](https://github.com/vercel-labs/skills) 安装，**不是** npm 包。不要对本仓库执行 `npm install` 或 `npx DJB-Developer/codex-grok-cli-skills`。当前 `skills` CLI 1.5.23 需要 Node.js 22.20+，使用其他版本时以该版本的 `engines` 要求为准。
+这是四个独立的 Agent Skills，通过 GitHub 上的 [skills CLI](https://github.com/vercel-labs/skills) 安装，**不是** npm 包。不要对本仓库执行 `npm install` 或 `npx DJB-Developer/codex-grok-cli-skills`。当前 `skills` CLI 1.5.23 需要 Node.js 22.20+，使用其他版本时以该版本的 `engines` 要求为准。
 
-安装全部三个技能：
+安装全部四个技能：
 
 ```bash
 npx skills add DJB-Developer/codex-grok-cli-skills
@@ -28,9 +29,10 @@ npx skills add DJB-Developer/codex-grok-cli-skills
 npx skills add DJB-Developer/codex-grok-cli-skills@grok
 npx skills add DJB-Developer/codex-grok-cli-skills@codex-cli
 npx skills add DJB-Developer/codex-grok-cli-skills@agy
+npx skills add DJB-Developer/codex-grok-cli-skills@claude-code
 ```
 
-等价写法：`--skill grok`、`--skill codex-cli`、`--skill agy`。`@grok-cli` 或 `--skill grok-cli` 不会匹配 Grok 技能。完整 GitHub URL 与 `owner/repo` 简写等价。
+等价写法：`--skill grok`、`--skill codex-cli`、`--skill agy`、`--skill claude-code`。`@grok-cli` 或 `--skill grok-cli` 不会匹配 Grok 技能。完整 GitHub URL 与 `owner/repo` 简写等价。
 
 先查看、不安装：
 
@@ -54,6 +56,7 @@ CLI 按技能名创建目录，并把该技能目录完整复制进去（`SKILL.
 | `grok/` | `grok` | `grok/` |
 | `codex-cli/` | `codex-cli` | `codex-cli/` |
 | `agy/` | `agy` | `agy/` |
+| `claude-code/` | `claude-code` | `claude-code/` |
 
 默认项目范围：canonical 副本在当前仓库的 `.agents/skills/<技能名>/`，并按所选 Agent 链接或复制到对应目录。`-g` 写到用户目录，canonical 为 `~/.agents/skills/<技能名>/`。常见 Agent 目录：
 
@@ -74,10 +77,13 @@ skills.sh 没有单独的发布步骤。公开仓库被 `npx skills add` 安装�
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s grok/tests -v
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s codex-cli/tests -v
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s agy/tests -v
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s claude-code/tests -v
 ```
 
-不使用 skills CLI 时，复制 `grok/`、`codex-cli/` 或 `agy/` 的完整目录到技能目录。三个仓库目录都与 `SKILL.md` 的 `name` 一致。
+不使用 skills CLI 时，复制 `grok/`、`codex-cli/`、`agy/` 或 `claude-code/` 的完整目录到技能目录。四个仓库目录都与 `SKILL.md` 的 `name` 一致。
 
 协议能力以已安装 CLI 的 `--help` 和 ACP `initialize` / session 载荷为准，不要把 Grok 版本号写进 skill。交互响应格式见各技能的引用文档。假协议测试、真实 CLI 验证和任务本身的验收是不同证据。
 
 Antigravity 技能需要已安装并已获授权登录的官方 CLI（`agy acp --help`）。默认使用 `agy acp --sandbox --dangerously-skip-permissions`，保留终端沙箱并跳过工具审批。仅在可信的独立工作区使用；需要逐次确认时传 `--manual-approval`。不会代为登录；详见 [agy 技能](agy/SKILL.md)。
+
+Claude Code 技能用官方 `claude -p` JSONL 流，不转发原生问答或审批。使用现有登录、`dontAsk` 和按任务缩小的内置工具列表；详见 [Claude Code 技能](claude-code/SKILL.md)。
