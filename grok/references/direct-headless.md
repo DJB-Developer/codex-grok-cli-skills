@@ -12,6 +12,8 @@ Official pages ([headless](https://docs.grok.com/build/cli/headless-scripting), 
 
 For progress visibility, prefer `--output-format streaming-json`. It is one native event per NDJSON line, not a single final JSON object. Keep stdout and stderr separate. Read incrementally by a retained cursor. The terminal `streaming-json` line has `type` `end` and a snake_case `stopReason`. The terminal `streaming-messages-json` line has `type` `result`. A changed output format also requires changed result parsing.
 
+The [Grok Build 2.0 release notes](https://grok.com/product/build/changelog) also document `--output-format stream-json`. Its name differs from the `streaming-json` spelling in the headless reference above. Check the installed CLI's help before selecting a format. Do not substitute `stream-json` while relying on the legacy terminal event, field names, or success gate above. If the installed CLI only offers a format with an unverified event schema, use the ACP bridge when compatible, or use a supported non-streaming format with a verified result schema and disclose the loss of live progress.
+
 `streaming-messages-json` is Anthropic Messages API NDJSON, not ACP updates. `--include-partial-messages` affects only that format. `plain` is human-readable text with no structured receipt.
 
 `--json-schema` asks for a final object matching the schema. With `--output-format json`, stdout is that one object and intermediate progress is unavailable. State that limitation. On the daemon route, `--json-schema` also skips the follow-up that would build a kept plan. The non-streaming receipt pattern remains:
