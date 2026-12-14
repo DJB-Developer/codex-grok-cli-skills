@@ -17,6 +17,12 @@ The bridge advertises no client filesystem or terminal capabilities. It reads wh
 
 Grok also emits `_x.ai/session/setup`, `_x.ai/mcp/servers_updated`, `_x.ai/session_notification`, and other `x.ai/` extensions. Those are notifications; they are not turn completion. Discover further methods from `initialize` `_meta` rather than copying a versioned catalog into this skill.
 
+## Workspace discovery
+
+The ACP `mcpServers` field describes servers supplied by the client; an empty list does not prove Grok's own configured servers are disabled. If the installed CLI advertises [`grok inspect`](https://docs.grok.com/build/cli/reference#subcommands), run it from the same checkout to review discovered rule, hook, and MCP origins before sharing sensitive source. Discovery is not proof of what was applied in a particular ACP run; don't grant trust to unexpected integrations as part of this check.
+
+The [Grok Build changelog](https://grok.com/product/build/changelog) describes loading `.cursor/rules/*.mdc`, while the [Terminal project-rules guide](https://docs.grok.com/build/features/project-rules) describes loading only plain Markdown from that directory. Do not assume either statement applies to the installed ACP process without version-specific evidence.
+
 ## Permission
 
 `session/request_permission` supplies a tool call and real `options[].optionId` values. Return one received option, rather than inventing `allow` or approving a different action:
