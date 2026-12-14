@@ -5,7 +5,7 @@ description: Delegate a bounded task to the local Grok CLI with live tool status
 
 # Grok Delegation
 
-Use Grok as an external headless worker. The supervising agent owns scope, interaction, verification, and the final report. Grok receives only the context supplied in the handoff.
+Use Grok as an external headless worker. The supervising agent owns scope, interaction, verification, and the final report. The handoff is what the supervisor explicitly sends. Grok may also discover user and project context in the chosen checkout, and exact-session resume can restore prior context.
 
 The default transport is the bundled ACP bridge, `scripts/grok_acp.py`. It exposes actual tool events and explicit interaction requests while keeping raw protocol traffic out of the conversation. This is programmatic JSON-RPC, with no Grok TUI or dashboard. This skill stays on `grok agent stdio`; `grok agent headless` and `grok agent serve` are separate transports.
 
@@ -14,7 +14,7 @@ Do not pin a Grok version in this skill. The installed CLI and the live ACP hand
 ## Prepare the handoff
 
 1. Resolve the project directory and active `AGENTS.md`. Record branch, HEAD, status, and existing diff; preserve user changes and use separate worktrees for concurrent writers.
-2. Check `command -v grok`, then once per task run `grok --no-auto-update --version`, `grok --no-auto-update --help`, and `grok --no-auto-update agent --help`. Those outputs are the flag source for this run. Probe a flag on the command that will receive it. Keep it when that command accepts it, and omit it only after an unknown-argument failure. A root flag that parses before `agent` is not evidence that `grok agent` applies it. Optional: `grok --no-auto-update update --check` distinguishes the installed version from the channel latest. Authentication is an existing `grok login` (`grok login --device-auth` when no browser is available) or `XAI_API_KEY`. The CLI still accepts the legacy name `GROK_CODE_XAI_API_KEY`. The bridge requires Python 3 and a local Unix socket (macOS/Linux).
+2. Check `command -v grok`, then once per task run `grok --no-auto-update --version`, `grok --no-auto-update --help`, and `grok --no-auto-update agent --help`. Those outputs are the flag source for this run. Probe a flag on the command that will receive it. Keep it when that command accepts it, and omit it only after an unknown-argument failure. A root flag that parses before `agent` is not evidence that `grok agent` applies it. Optional: `grok --no-auto-update update --check` distinguishes the installed version from the channel latest. Before sending sensitive source, check rule, hook, and MCP origins in that same checkout with `grok inspect` if the installed help lists it; see [discovery limits](references/acp.md#workspace-discovery). Authentication is an existing `grok login` (`grok login --device-auth` when no browser is available) or `XAI_API_KEY`. The CLI still accepts the legacy name `GROK_CODE_XAI_API_KEY`. The bridge requires Python 3 and a local Unix socket (macOS/Linux).
 3. Tell the user that the grok skill is being used, with worker responsibility, `write` or `review` mode, cwd, and new or resumed ACP transport.
 4. Create one private handoff directory outside the repository:
 
