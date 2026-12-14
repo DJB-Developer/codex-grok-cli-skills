@@ -61,7 +61,7 @@ Silence does not prove thinking, deadlock, or waiting for approval. `pending_req
 
 ## Respond, steer, cancel
 
-Read the exact pending request and resolve it from the confirmed handoff or repository evidence when possible. If the user must decide, relay the question in the current host conversation and keep supervising the same run while awaiting the answer. Time elapsed and preselected options are not answers or approvals.
+Read the exact pending request and resolve it from the confirmed handoff or repository evidence when possible. If the user must decide, post one ordinary message in the current host conversation, labeled as a question from Codex CLI, with the question and any choices. Ask the user to reply directly; do not rely on a native question card. Keep supervising the same run while the request remains valid, then map the reply back to the original question IDs. Time elapsed and preselected options are not answers or approvals.
 
 Read [native interactions](references/app-server.md) before responding: Codex questions use question IDs, and their response schema differs from Grok ACP.
 

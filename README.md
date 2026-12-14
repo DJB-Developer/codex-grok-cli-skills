@@ -9,7 +9,7 @@
 | `agy/` | `agy` | Antigravity `agy acp` stdio | 暂无 |
 | `claude-code/` | `claude-code` | Claude Code print-mode JSONL | 暂无 |
 
-在 Codex App 中，监督助手把桥接器支持的请求转交到当前对话，再回传明确的答复。运行器不会自行创建 App 任务卡或打开 CLI 原生窗口。具体任务仍需持续监督；普通命令内部的 stdin 提示不属于这些协议的交互通道。
+在 Codex App 中，默认把外部 CLI 的问题作为当前对话里的一条普通消息发出：注明是哪个 CLI 在问，保留问题和选项，让用户直接回复，不依赖问答卡。Codex CLI、Grok 若已有仍有效的原生问答请求，就把回复传回原请求；AGY、Claude Code 则先让它把问题写进本轮最终回复，收到用户回答后再在原工作区续接同一会话。等待回答不算任务完成。工具审批另行处理，普通命令的 stdin 提示不在转发范围内。
 
 使用时读取对应 `SKILL.md`。运行器的 `status` 显示工具、待回复请求和最后活动时间，`events` 支持游标增量读取。没有新事件只表示暂未观察到活动，不能据此认定卡死。
 
