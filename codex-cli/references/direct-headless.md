@@ -45,7 +45,9 @@ Keep `--dangerously-bypass-approvals-and-sandbox` for review runs as well. A rea
 3. Do not use `&`, `nohup`, `disown`, an untracked background shell, or “launch then end the turn.” Do not start a duplicate run after an empty poll.
 4. After exit, inspect `$TASK_EXIT`, `$TASK_ERR`, `$LAST_MSG`, and relevant JSONL failure events. If tool output is truncated, read the saved files in chunks.
 
-Treat the worker response as returned only when the managed process has exited, the recorded exit is `0`, `$LAST_MSG` is non-empty and substantive, and the JSONL has no unresolved `turn.failed` or `error` event. CLI completion is evidence, not final acceptance.
+Treat the worker response as returned only when the managed process has exited, the recorded exit is `0`, `$LAST_MSG` is non-empty and substantive, and the JSONL has no unresolved `turn.failed` or top-level `error` event. CLI completion is evidence, not final acceptance.
+
+[Codex 0.178.0](https://github.com/openai/codex/releases/tag/rust-v0.178.0) adds generic `tool_call` items and more hook and subagent activity to this stream. A tool start is only an attempt, and a generic item contains the tool name, not its arguments or results. An item with `type: "error"` and `severity: "warning"` is a warning, not a top-level `error` event. Retain it as a diagnostic. Older output may omit severity; inspect the message and the rest of the receipt rather than assuming those items are warnings.
 
 ### Artifact lifecycle
 
