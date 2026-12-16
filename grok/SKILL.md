@@ -67,7 +67,7 @@ Advance the returned event cursor when fetching the next page. Use status and co
 
 ### Answer an explicit request
 
-When status reports a pending interaction, read its request ID and full parameters. Answer from the confirmed plan or repository evidence when possible. If a user decision is required, present that question and keep supervising the same managed process while awaiting the answer. Elapsed time never constitutes an answer.
+When status reports a pending interaction, read its request ID and full parameters. Answer from the confirmed plan or repository evidence when possible. If a user decision is required, post one ordinary message in the current host conversation, labeled as a question from Grok, with the question and any choices. Ask the user to reply directly; do not rely on a native question card. Keep supervising the same managed process while the request remains valid, then map the reply back to the original request. Elapsed time never constitutes an answer.
 
 Write the response as JSON outside the repository, then submit it to that exact request:
 
