@@ -508,6 +508,13 @@ class BaseBridge:
                 if pending:
                     with contextlib.suppress(asyncio.CancelledError, Exception):
                         await pending
+            # The peer may exit without a terminal turn or item notification.
+            # Retire the local display rows; do not invent native results.
+            for tool in self.tools.values():
+                if tool.get("status") not in TERMINAL_TOOLS:
+                    tool.update(status="failed", incomplete_at_run_end=True)
+                tool.pop("progress", None)
+            self.save()
             try:
                 await self.stop_child()
             except Exception as error:
@@ -1020,6 +1027,7 @@ class Bridge(BaseBridge):
                     if (tool.get("thread_id") == params["threadId"] and tool.get("turn_id") == params["turnId"] and
                             tool.get("status") not in TERMINAL_TOOLS):
                         tool.update(status="failed", incomplete_at_turn_end=True)
+                        tool.pop("progress", None)
                 self.note_subagent(params["threadId"], state=turn.get("status"), turn_id=params["turnId"])
                 self.interaction_state()
                 self.event("subagent_turn_completed", thread_id=params["threadId"], status=turn.get("status"))
@@ -1032,6 +1040,7 @@ class Bridge(BaseBridge):
             for tool in self.tools.values():
                 if tool.get("status") not in TERMINAL_TOOLS:
                     tool.update(status="failed", incomplete_at_turn_end=True)
+                    tool.pop("progress", None)
             self.event("turn_completed", thread_id=params["threadId"], turn_id=params["turnId"],
                        status=turn["status"], error=turn.get("error"))
             if turn["status"] == "interrupted":

@@ -201,6 +201,31 @@ class CodexAppServerTests(unittest.TestCase):
         self.assertTrue(all("progress" not in t for t in terminal))
         self.assertFalse(self.status()["current_tools"])
 
+    def test_mcp_progress_is_not_live_after_abnormal_turn_end(self):
+        for scenario, expected_code, expected_state in (
+                ("mcp_progress_interrupted", 130, "cancelled"),
+                ("mcp_progress_eof", 1, "failed")):
+            with self.subTest(scenario=scenario):
+                self.run_dir = self.base / scenario
+                self.trace = self.base / (scenario + "-trace.jsonl")
+                receipt, _, _ = self.finish(self.start(scenario), expected=expected_code)
+                status = self.status()
+                self.assertEqual(receipt["state"], expected_state)
+                self.assertEqual(status["state"], expected_state)
+                self.assertFalse(status["current_tools"])
+                self.assertFalse(status["pending_requests"])
+                if scenario.endswith("interrupted"):
+                    self.assertEqual(receipt["stopReason"], "interrupted")
+                    self.assertEqual(receipt["nativeTurnStatus"], "interrupted")
+                else:
+                    self.assertIn("protocol EOF before the turn completed", receipt["error"])
+                    self.assertIsNone(receipt["nativeTurnStatus"])
+                events = [json.loads(line) for line in (self.run_dir / "events.jsonl").read_text().splitlines()]
+                tools = [e["tool"] for e in events if e.get("tool", {}).get("item_id") == "mcp-1"]
+                self.assertTrue(any(t.get("progress") == "Waiting for input" for t in tools))
+                self.assertFalse(any(t.get("status") == "completed" for t in tools))
+                self.assertEqual(events[-1]["type"], "finished")
+
     def test_blocking_and_optional_questions_use_question_ids_and_answer_once(self):
         for scenario, expected_state in (("question_blocking", "waiting_input"), ("question_nonblocking", "running")):
             with self.subTest(scenario=scenario):

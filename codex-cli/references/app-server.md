@@ -30,7 +30,7 @@ The bridge default sends `sandbox` `danger-full-access` and `approvalPolicy` `ne
 
 ## Long-running MCP progress
 
-Codex 0.180.0 [adds MCP task progress notifications](https://github.com/openai/codex/pull/68972). `item/mcpToolCall/progress` carries a message correlated with the original `threadId`, `turnId`, and `itemId`. The bridge records changed messages on an observed running MCP tool in `current_tools` and `tool` events. It ignores unknown, stale, and terminal items. A progress message such as “Waiting for input” is not a pending question or permission request; respond only to an actual supported request. Progress is not a tool result or completion. The running CLI may omit this event.
+Codex 0.180.0 [adds MCP task progress notifications](https://github.com/openai/codex/pull/68972). `item/mcpToolCall/progress` carries a message correlated with the original `threadId`, `turnId`, and `itemId`. The bridge records changed messages on an observed running MCP tool in `current_tools` and `tool` events. It ignores unknown, stale, and terminal items. A progress message such as “Waiting for input” is not a pending question or permission request; respond only to an actual supported request. Progress is not a tool result or completion. Interrupted turns or protocol failures retire unfinished local tool rows and clear their live progress, while preserving earlier events and the actual terminal status/error. The running CLI may omit this event.
 
 ## Additional permissions and MCP elicitation
 

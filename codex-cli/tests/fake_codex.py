@@ -103,6 +103,15 @@ def start_turn(message):
         item_event(comment, completed=True)
         notify("turn/completed", {"threadId": THREAD, "turn": {"id": TURN, "status": "completed", "items": [comment]}})
         return
+    if scenario in {"mcp_progress_interrupted", "mcp_progress_eof"}:
+        item_event(tools()[2])
+        notify("item/mcpToolCall/progress", {"threadId": THREAD, "turnId": TURN,
+               "itemId": "mcp-1", "message": "Waiting for input"})
+        if scenario == "mcp_progress_interrupted":
+            finish(text="", status="interrupted")
+        else:
+            sys.exit(0)
+        return
     if scenario == "mcp_progress":
         active_items = [tools()[0], tools()[2]]
         for item in active_items:
