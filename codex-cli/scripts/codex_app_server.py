@@ -953,6 +953,8 @@ class Bridge(BaseBridge):
         elif kind == "subAgentActivity":
             self.note_subagent(item.get("agentThreadId"), agent_path=item.get("agentPath"),
                                state=item.get("kind"), parent_thread_id=thread_id)
+        if status in TERMINAL_TOOLS:
+            tool.pop("progress", None)
         self.tools[key] = tool
         if tool != previous:
             self.event("tool", tool=tool)
@@ -1036,6 +1038,20 @@ class Bridge(BaseBridge):
                 self.cancel_event.set()
             if not self.completion.done():
                 self.completion.set_result(turn)
+        elif method == "item/mcpToolCall/progress":
+            item_id, message = params.get("itemId"), params.get("message")
+            if not isinstance(item_id, str) or not isinstance(message, str) or not message.strip():
+                return
+            key = (params["threadId"], params["turnId"], item_id)
+            tool = self.tools.get(key)
+            # Progress is display-only; never create a tool, revive a terminal
+            # item, or turn a server message into an interaction request.
+            if tool is None or tool.get("type") != "mcpToolCall" or tool.get("status") != "running":
+                return
+            progress = compact(self.redactor.clean(message))
+            if tool.get("progress") != progress:
+                tool["progress"] = progress
+                self.event("tool", tool=tool)
         elif method == "item/commandExecution/outputDelta":
             item_id, delta = params.get("itemId"), params.get("delta")
             if not isinstance(item_id, str) or not isinstance(delta, str):

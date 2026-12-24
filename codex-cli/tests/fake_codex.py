@@ -103,6 +103,25 @@ def start_turn(message):
         item_event(comment, completed=True)
         notify("turn/completed", {"threadId": THREAD, "turn": {"id": TURN, "status": "completed", "items": [comment]}})
         return
+    if scenario == "mcp_progress":
+        active_items = [tools()[0], tools()[2]]
+        for item in active_items:
+            item_event(item)
+        done = {**active_items[1], "id": "mcp-done", "status": "completed"}
+        item_event(done, completed=True)
+        def progress(item_id, message, thread=THREAD, turn=TURN):
+            notify("item/mcpToolCall/progress", {"threadId": thread, "turnId": turn,
+                   "itemId": item_id, "message": message})
+        progress("mcp-1", "Working")
+        progress("mcp-1", "Working")
+        progress("mcp-1", "wrong turn", turn="historical-turn")
+        progress("mcp-1", "wrong thread", thread="foreign-thread")
+        progress("command-1", "wrong tool")
+        progress("mcp-unknown", "unknown tool")
+        progress("mcp-done", "late progress")
+        progress("mcp-1", "Waiting for input; token=" + SECRET)
+        progress("mcp-1", "")
+        return
     if scenario == "items":
         active_items = tools()
         for item in active_items:

@@ -26,6 +26,12 @@ Default-mode question availability depends on the installed CLI's features. `--e
 
 The bridge default sends `sandbox` `danger-full-access` and `approvalPolicy` `never`. The thread response reports `sandbox.type` `dangerFullAccess`. `read-only` and `workspace-write` keep `approvalPolicy` `on-request`. Under those policies a nested `/usr/bin/sandbox-exec` probe can advertise only `accept` and `cancel`. `accept` runs that command outside the sandbox; `cancel` interrupts the turn.
 
+[Codex 0.180.0](https://github.com/openai/codex/releases/tag/rust-v0.180.0) can default eligible workspace-write sessions to automatic review when no reviewer is configured. The bridge explicitly sends `approvalsReviewer: user` by default and verifies the returned reviewer, including on resume. Do not infer a human prompt from `approvalPolicy: on-request` alone or change the reviewer/sandbox to recover a denied action.
+
+## Long-running MCP progress
+
+Codex 0.180.0 [adds MCP task progress notifications](https://github.com/openai/codex/pull/68972). `item/mcpToolCall/progress` carries a message correlated with the original `threadId`, `turnId`, and `itemId`. The bridge records changed messages on an observed running MCP tool in `current_tools` and `tool` events. It ignores unknown, stale, and terminal items. A progress message such as “Waiting for input” is not a pending question or permission request; respond only to an actual supported request. Progress is not a tool result or completion. The running CLI may omit this event.
+
 ## Additional permissions and MCP elicitation
 
 `item/permissions/requestApproval` requests a specific permission profile. A response uses the received profile or an authorized subset and a duration:

@@ -180,6 +180,27 @@ class CodexAppServerTests(unittest.TestCase):
         self.assertEqual(receipt["text"], "Steered current turn.")
         self.assertFalse(any(m.get("id") == 605 and "result" in m for m in self.messages()))
 
+    def test_mcp_progress_is_correlated_display_only_deduplicated_and_redacted(self):
+        proc = self.start("mcp_progress")
+        status = self.await_status(lambda s: any(t.get("progress", "").startswith("Waiting for input")
+                                                for t in s["current_tools"]))
+        self.assertEqual(status["state"], "running")
+        self.assertFalse(status["pending_requests"])
+        self.assertEqual({t["item_id"] for t in status["current_tools"]}, {"command-1", "mcp-1"})
+        self.assertNotIn(SECRET, json.dumps(status))
+        self.steer()
+        receipt, stdout, _ = self.finish(proc)
+        self.assertEqual(receipt["text"], "Steered current turn.")
+        self.assertNotIn(SECRET, stdout)
+        events = [json.loads(line) for line in (self.run_dir / "events.jsonl").read_text().splitlines()]
+        progress = [e["tool"]["progress"] for e in events if "progress" in e.get("tool", {})]
+        self.assertEqual(progress, ["Working", "Waiting for input; token=[REDACTED]"])
+        terminal = [e["tool"] for e in events if e.get("tool", {}).get("item_id") == "mcp-1"
+                    and e["tool"].get("status") == "completed"]
+        self.assertTrue(terminal)
+        self.assertTrue(all("progress" not in t for t in terminal))
+        self.assertFalse(self.status()["current_tools"])
+
     def test_blocking_and_optional_questions_use_question_ids_and_answer_once(self):
         for scenario, expected_state in (("question_blocking", "waiting_input"), ("question_nonblocking", "running")):
             with self.subTest(scenario=scenario):
