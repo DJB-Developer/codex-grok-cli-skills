@@ -6,6 +6,8 @@ Use the same handoff, private directory, foreground managed session, scope, maxi
 
 Official pages ([headless](https://docs.grok.com/build/cli/headless-scripting), [CLI reference](https://docs.grok.com/build/cli/reference), [sessions](https://docs.grok.com/build/features/sessions), [permissions](https://docs.grok.com/build/features/permissions), [sandbox](https://docs.grok.com/build/features/sandbox), [enterprise](https://docs.grok.com/build/enterprise)) can disagree with the binary and with each other. Help text and argument rejection win. The official headless and sessions pages agree that `-s/--session-id` starts a new session with a caller-supplied UUID. To continue an existing session, use `--resume`; do not use `--session-id` as a fallback. The public headless output list omits `streaming-messages-json`; confirm support in the installed CLI before selecting it.
 
+The [Grok Build 2.0.30 release notes](https://grok.com/product/build/changelog) describe model-specific effort and mode combinations. The published CLI reference still describes a single effort level. Verify the installed command and its accepted values before using a combination; do not assume that the ACP `reasoning_effort` selector represents the additional model mode. If a requested combination cannot be represented, preserve the request through a verified direct option or report it as unsupported.
+
 ## Output
 
 `-p/--single`, `--prompt-file`, and `--prompt-json` each start headless mode. Piped stdin is not the prompt. `--no-auto-update` still belongs on automated runs.
@@ -33,7 +35,7 @@ cat "$TASK_HOME/result.json"
 exit "$TASK_STATUS"
 ```
 
-After the managed process exits, inspect the recorded code, stderr, and final result's `text`, `sessionId`, and `stopReason`. Success requires exit `0`, parseable JSON, `stopReason=end_turn`, and substantive text. An unrecognized stop reason is not success. Keep failed artifacts. A normal process exit or zero-byte output while running is not task acceptance.
+After the managed process exits, inspect the recorded code, stderr, and final result's `text`, `sessionId`, and `stopReason`. Success requires exit `0`, parseable JSON, `stopReason=end_turn`, and substantive text. An unrecognized stop reason is not success. The [Grok Build 2.0.21 release notes](https://grok.com/product/build/changelog) say the headless exit code can reflect the final turn after an earlier failed prompt. Do not infer that all earlier work succeeded from exit 0; inspect available events and stderr, and independently verify the handoff before accepting it or retrying a write. Keep failed artifacts. A normal process exit or zero-byte output while running is not task acceptance.
 
 Apply the exact-continuation rule in `SKILL.md`: `--resume "<uuid-from-result.json>"`, the original cwd, and a new handoff directory. `--continue` is only for an unambiguous latest session in the directory. Sessions are stored under `~/.grok/sessions/`. `--add-dir` cannot be combined with `--resume` or `--continue`; a resumed session keeps the directories it was created with. `--worktree` on a resume cannot be combined with `--fork-session`. A `strict` sandbox rejects worktree creation before the session starts.
 
